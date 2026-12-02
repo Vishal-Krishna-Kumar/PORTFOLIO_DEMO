@@ -127,18 +127,21 @@ function StudyDetail({ project, onClose }: { project: Study; onClose: () => void
     element?.showModal();
     return () => element?.close();
   }, []);
+  const dismiss = () => {
+    dialog.current?.close();
+    onClose();
+  };
   return (
     <dialog className="studio-dialog" ref={dialog} aria-labelledby="studio-detail-title" data-lenis-prevent
-      onClose={(event) => { if (!event.currentTarget.open) onClose(); }}
-      onCancel={(event) => { event.preventDefault(); event.currentTarget.close(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className="studio-dialog-body">
-        <button className="studio-dialog-close" type="button" autoFocus aria-label="Close project" onClick={() => dialog.current?.close()}><X size={21} /></button>
+        <button className="studio-dialog-close" type="button" autoFocus aria-label="Close project" onClick={dismiss}><X size={21} /></button>
         <p className="proof-eyebrow">{project.field}</p>
         <h2 id="studio-detail-title">{project.title}</h2>
         <div className="studio-detail-links">
           {project.links.map(({ name, url }) => (
-            <a className="proof-secondary" href={url} key={url} onClick={url.startsWith("#") ? () => dialog.current?.close() : undefined}>
+            <a className="proof-secondary" href={url} key={url} onClick={url.startsWith("#") ? dismiss : undefined}>
               {name} <ArrowUpRight size={14} />
             </a>
           ))}
