@@ -114,7 +114,7 @@ const ThemeIcon = ({ theme }: { theme: "dark" | "light" }) => (
   </svg>
 );
 
-export const SiteNav = () => {
+export const SiteNav = ({ studio = false }: { studio?: boolean }) => {
   const [open, setOpen] = useState(false);
   const theme = useTheme();
 
@@ -148,6 +148,13 @@ export const SiteNav = () => {
         >
           VK.
         </button>
+        {studio && (
+          <nav className="hidden gap-7 sm:flex" aria-label="Portfolio">
+            <a href="#selected-work" className="ink-label text-white/80 hover:text-white">Work</a>
+            <a href="#/blog" className="ink-label text-white/80 hover:text-white">Writing</a>
+            <a href="#contact" className="ink-label text-white/80 hover:text-white">Contact</a>
+          </nav>
+        )}
         <div className="flex items-center gap-5">
           <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="ink-label hidden sm:block text-white/80 hover:text-white">
             Resume ↗
@@ -294,13 +301,13 @@ function useSmoothScroll() {
 }
 
 /** Shared frame for every page: themed background, menu, content, footer. */
-export const Page = ({ children }: { children: ReactNode }) => {
+export const Page = ({ children, studio = false }: { children: ReactNode; studio?: boolean }) => {
   const theme = useTheme();
   useSmoothScroll();
   return (
     <div className="clean-site relative isolate min-h-screen text-gray-200" data-theme={theme}>
       <Backdrop theme={theme} />
-      <SiteNav />
+      <SiteNav studio={studio} />
       <div className="invertible">
         {children}
         <SiteFooter />

@@ -555,7 +555,7 @@ const Home = () => {
   ];
 
   return (
-    <Page>
+    <Page studio>
       <PortfolioFront />
       <SelectedProof />
 

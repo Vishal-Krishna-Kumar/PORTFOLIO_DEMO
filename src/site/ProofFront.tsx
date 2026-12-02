@@ -1,128 +1,248 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Github, Play, Pause, Mail } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, CircleHelp, Github, X } from "lucide-react";
+import { projectsData } from "../data/info";
+import RetrievalInstrument from "./RetrievalInstrument";
+import { EMAIL, GITHUB_URL, RESUME_URL } from "./Shell";
 import "./proof-front.css";
 
-const repo = "https://github.com/Vishal-Krishna-Kumar";
+const lensCode = `${GITHUB_URL}/retrieval-lens`;
 const dashboard = "https://vishal-krishna-kumar.github.io/retrieval-lens/";
+const benchmarks = {
+  SciFact: { baseline: 0.648, tuned: 0.715, run: "46310809415", scope: "919 training pairs · 300 test queries" },
+  FiQA: { baseline: 0.369, tuned: 0.320, run: "46310819173", scope: "4,000 training pairs · 648 test queries" },
+};
+type Dataset = keyof typeof benchmarks;
 
-function SignalPaths() {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="proof-signal" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>See the retrieval paths <span>SPLINE STUDY</span></summary>
-      {open && <figure>
-        <img src="/proof/spline-signal-paths.webp" width="291" height="228" alt="Three color-coded rails for sparse retrieval, dense retrieval and reranking on a 3D instrument panel." decoding="async"/>
-        <figcaption>Concept illustration made in Spline. The benchmark above shows measured results.</figcaption>
-      </figure>}
-    </details>
-  );
-}
-
-function BenchmarkVideo() {
-  const panel = useRef<HTMLDivElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [hasFrame, setHasFrame] = useState(false);
-  const [hasSource, setHasSource] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
-  const [manual, setManual] = useState<boolean | null>(null);
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const data = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    let inView = false;
-    const sync = () => {
-      const shouldPlay = inView && !document.hidden && (manual ?? (!motion.matches && !data?.saveData && window.innerWidth > 670));
-      if (shouldPlay) {
-        setHasSource(true);
-        void video.current?.play().catch(() => {});
-      } else video.current?.pause();
-    };
-    if (!("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); }, { threshold: 0.25 });
-    if (panel.current) observer.observe(panel.current);
-    motion.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => { observer.disconnect(); motion.removeEventListener("change", sync); document.removeEventListener("visibilitychange", sync); };
-  }, [manual, hasSource]);
-  return (
-    <figure className="proof-figure">
-      <div className="proof-window">
-        <span className="proof-window__lights" aria-hidden="true"><i/><i/><i/></span>
-        <span>retrieval-lens / benchmark</span>
-        <span className="proof-window__tag">01 · ML EVALUATION</span>
-      </div>
-      <div className="proof-media" ref={panel}>
-        <img className="proof-poster" src="/proof/retrieval-poster.webp" width="960" height="600" alt="MiniLM ranking on SciFact improves from 0.648 to 0.715 nDCG@10; FiQA drops from 0.369 to 0.320 in a separate fine-tuning run." fetchPriority="high" />
-        {!unavailable && <video ref={video} src={hasSource ? "/proof/retrieval-preview.mp4" : undefined} muted playsInline loop preload="none" aria-hidden="true" tabIndex={-1}
-          data-playing={hasFrame} onPlaying={() => { setHasFrame(true); setPlaying(true); }} onPause={() => setPlaying(false)} onError={() => setUnavailable(true)} />}
-      </div>
-      <figcaption className="proof-caption">
-        <span>Reproducible results · 4 BEIR datasets</span>
-        {!unavailable && <button type="button" onClick={() => setManual(!playing)} aria-label={playing ? "Pause benchmark preview" : "Play benchmark preview"}>
-          {playing ? <Pause size={13} /> : <Play size={13} />} {playing ? "Pause" : "Play preview"}
-        </button>}
-      </figcaption>
-    </figure>
-  );
-}
+const aero = projectsData.find(({ id }) => id === "research-008")!;
+const chunk = projectsData.find(({ id }) => id === "oss-chunkaudit")!;
+const projects = [
+  {
+    id: "lens", title: "Retrieval Lens", field: "Information retrieval", color: "mint",
+    description: "A query explorer and benchmark for sparse, dense, hybrid, and reranked search.",
+    built: "A typed Python benchmark, FastAPI service, and dashboard for inspecting per-query results, failure patterns, and retrieval cost.",
+    measured: "Compared retrieval quality on four BEIR datasets. MiniLM fine-tuning raised SciFact nDCG@10 from 0.648 to 0.715 and lowered FiQA from 0.369 to 0.320 in a separate run.",
+    links: [{ name: "Source code", url: lensCode }, { name: "Live benchmark", url: dashboard }],
+  },
+  {
+    id: "aero", title: "AeroForge-TRIAD", field: "Computational research", color: "blue",
+    description: "An ongoing study of how well neural surrogates estimate aerodynamic gradients.",
+    built: "A CFD pipeline on the SU2 solver and ensembles of Fourier Neural Operators and MLPs to study gradient accuracy during optimization.",
+    measured: "Checked SU2 adjoint gradients against finite differences, with agreement within 0.12%. The research is ongoing and unpublished.",
+    links: [
+      { name: "Source code", url: aero.links!.find(({ url }) => url.startsWith(GITHUB_URL))!.url },
+      { name: "Study notes", url: "#/blog/aeroforge-certified-gradients" },
+    ],
+  },
+  {
+    id: "chunk", title: "chunkaudit", field: "RAG evaluation", color: "apricot",
+    description: "An open-source tool for measuring how chunk boundaries affect answer retrieval.",
+    built: "An offline Python audit with four chunking strategies and exact character spans for checking whether a retrieved chunk contains the whole answer.",
+    measured: "Audited 10,570 SQuAD questions. Fixed 200-word chunks split 14.1% of answers. Adding 50 words of overlap reduced the split rate to 1.1%.",
+    links: [
+      { name: "Source code", url: chunk.links!.find(({ url }) => url.startsWith(GITHUB_URL))!.url },
+      { name: "Read the findings", url: "#/blog/chunking-cuts-the-answer" },
+    ],
+  },
+] as const;
+type Study = (typeof projects)[number];
 
 export function PortfolioFront() {
   return (
-    <section id="home" className="proof-front">
+    <section id="home" className="proof-front" aria-labelledby="portfolio-title">
       <div className="proof-wrap proof-hero">
         <div className="proof-copy">
-          <p className="proof-eyebrow"><span/> SEATTLE, WA <span className="proof-divider">/</span> AVAILABLE JULY 2027</p>
-          <h1>Vishal Krishna<br className="proof-name-break" /> Kumar<span>.</span></h1>
+          <p className="proof-eyebrow"><i /> Seattle, WA <span>·</span> Available July 2027</p>
+          <h1 id="portfolio-title">Vishal Krishna<br />Kumar<span>.</span></h1>
           <p className="proof-role">Software Engineer · Applied AI &amp; ML</p>
-          <p className="proof-intro">I build AI features and the tools to test whether they work. My work spans production RAG, retrieval benchmarks, and backend engineering.</p>
+          <p className="proof-intro">I build search systems and tools to find out where they work, where they fail, and why.</p>
           <div className="proof-actions">
-            <a className="proof-primary" href="#selected-work">Explore my work <ArrowDown size={16}/></a>
-            <a className="proof-secondary" href="#summary">Recruiter summary <ArrowUpRight size={16}/></a>
+            <a className="proof-primary" href="#selected-work">Explore my work <ArrowDown size={15} /></a>
+            <a className="proof-secondary" href="#summary">Recruiter summary <ArrowUpRight size={15} /></a>
           </div>
-          <div className="proof-meta"><a href="/vishal_krishna_kumar_resume.pdf" target="_blank" rel="noreferrer">Résumé PDF <ArrowUpRight size={13}/></a><a href="mailto:vishalkrishnakkr@gmail.com"><Mail size={14}/> Email me</a></div>
+          <div className="proof-meta">
+            <a href={RESUME_URL} target="_blank" rel="noreferrer">Résumé PDF <ArrowUpRight size={13} /></a>
+            <a href={`mailto:${EMAIL}`}>Email me <ArrowUpRight size={13} /></a>
+          </div>
         </div>
-        <BenchmarkVideo />
+        <RetrievalInstrument />
       </div>
-      <div className="proof-wrap">
-        <ul className="proof-facts" aria-label="Career snapshot">
-          <li><span>01 / INDUSTRY</span><strong>Production RAG</strong><small>AI engineering internship at Hirello.ai</small></li>
-          <li><span>02 / INDEPENDENT WORK</span><strong>4 benchmark datasets</strong><small>Retrieval Lens · 32 automated tests</small></li>
-          <li><span>03 / EDUCATION</span><strong>M.S. Computer Science</strong><small>City University of Seattle · June 2027</small></li>
-        </ul>
+    </section>
+  );
+}
+
+function Thumbnail({ study }: { study: Study }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    if (!ref.current || !("IntersectionObserver" in window)) return;
+    let visible = false;
+    const sync = () => setRunning(visible && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }, { threshold: 0.2 });
+    observer.observe(ref.current);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  return (
+    <div className="studio-thumbnail" data-art={study.id} data-running={running} aria-hidden="true" ref={ref}>
+      <svg viewBox="0 0 360 160" fill="none">
+        {study.id === "lens" && <>
+          <g className="thumb-base" strokeWidth="1">
+            <path d="M39 80 H89 L133 34 H238 L300 51 H322 M39 80 H322 M89 80 L133 126 H238 L300 108 H322" />
+            <path d="M39 80l11-11 11 11-11 11z M160 20H214V140H160z M174 29H228V131H174z" opacity=".55" />
+          </g>
+          <path className="thumb-flow" d="M39 80 H89 L133 34 H238 L300 51 H322 M39 80 H322 M89 80 L133 126 H238 L300 108 H322" />
+          {[51, 80, 108].map((y) => <rect key={y} x="320" y={y - 3} width="13" height="6" rx="1" fill="currentColor" />)}
+        </>}
+        {study.id === "aero" && <>
+          <g className="thumb-base" opacity=".65">
+            {[22, 38, 54, 70, 86, 102, 118, 134].map((y) => <path key={y} d={`M12 ${y} C95 ${y} 95 ${y - 17} 166 ${y - 7} S255 ${y + 23} 347 ${y + 8}`} />)}
+          </g>
+          {[38, 70, 102, 134].map((y) => <path className="thumb-flow" key={y} d={`M12 ${y} C95 ${y} 95 ${y - 17} 166 ${y - 7} S255 ${y + 23} 347 ${y + 8}`} />)}
+          <path d="M99 84 C134 51 194 59 269 92 C214 81 167 87 113 89 Q96 89 99 84Z" fill="#141c2c" stroke="currentColor" strokeWidth="1.5" />
+        </>}
+        {study.id === "chunk" && <>
+          <g className="thumb-base">
+            <path d="M34 44H326 M34 81H326 M34 118H326" opacity=".5"/>
+            {[39, 100, 161, 222, 283].map((x) => <rect key={x} x={x} y="36" width="39" height="15" rx="2" />)}
+            {[39, 100, 161, 222, 283].map((x) => <rect key={x} x={x + 11} y="111" width="28" height="14" rx="2" />)}
+          </g>
+          <rect className="thumb-scan" x="36" y="69" width="82" height="24" rx="3" fill="currentColor" fillOpacity=".2" stroke="currentColor"/>
+          <path d="M34 82H326" className="thumb-flow" />
+        </>}
+      </svg>
+    </div>
+  );
+}
+
+function StudyDetail({ project, onClose }: { project: Study; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog className="studio-dialog" ref={dialog} aria-labelledby="studio-detail-title" data-lenis-prevent
+      onClose={(event) => { if (!event.currentTarget.open) onClose(); }}
+      onCancel={(event) => { event.preventDefault(); event.currentTarget.close(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      <div className="studio-dialog-body">
+        <button className="studio-dialog-close" type="button" autoFocus aria-label="Close project" onClick={() => dialog.current?.close()}><X size={21} /></button>
+        <p className="proof-eyebrow">{project.field}</p>
+        <h2 id="studio-detail-title">{project.title}</h2>
+        <div className="studio-detail-links">
+          {project.links.map(({ name, url }) => (
+            <a className="proof-secondary" href={url} key={url} onClick={url.startsWith("#") ? () => dialog.current?.close() : undefined}>
+              {name} <ArrowUpRight size={14} />
+            </a>
+          ))}
+        </div>
+        <h3>What I built</h3>
+        <p>{project.built}</p>
+        <h3>What I measured</h3>
+        <p>{project.measured}</p>
+      </div>
+    </dialog>
+  );
+}
+
+function MetricHelp() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="studio-help" onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpen(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === "mouse") setOpen(false); }}>
+      <button type="button" aria-label="What is nDCG at 10?" aria-describedby="ndcg-tooltip"
+        onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
+        onBlur={() => setOpen(false)} onClick={() => setOpen(true)}
+        onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
+        <CircleHelp size={17} />
+      </button>
+      <span id="ndcg-tooltip" role="tooltip" hidden={!open}>
+        Normalized discounted cumulative gain measures how well the top 10 results are ranked. It gives more weight to relevant results near the top. Higher is better.
+      </span>
+    </span>
+  );
+}
+
+function Benchmark() {
+  const [dataset, setDataset] = useState<Dataset>("SciFact");
+  const { baseline, tuned, run, scope } = benchmarks[dataset];
+  const delta = tuned - baseline;
+  const signedDelta = `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(3)}`;
+  return (
+    <section id="retrieval-benchmark" className="studio-benchmark proof-wrap" aria-labelledby="benchmark-title">
+      <div className="studio-benchmark-copy">
+        <p className="proof-eyebrow"><i /> Measured results</p>
+        <h2 id="benchmark-title">When fine-tuning helps.</h2>
+        <p>MiniLM improved on SciFact and declined on FiQA. Each dataset used its own fine-tuning run and held-out test set.</p>
+        <a className="studio-text-link" href={dashboard}>Open the live benchmark <ArrowUpRight size={16} /></a>
+      </div>
+      <div className="studio-chart">
+        <div className="studio-chart-head">
+          <div className="studio-datasets" role="group" aria-label="Benchmark dataset">
+            {(Object.keys(benchmarks) as Dataset[]).map((item) => (
+              <button key={item} type="button" aria-pressed={dataset === item} onClick={() => setDataset(item)}>{item}</button>
+            ))}
+          </div>
+          <span className="studio-metric">nDCG@10 <MetricHelp /></span>
+        </div>
+        <div className="studio-chart-results" aria-live="polite" aria-atomic="true">
+          <p className="studio-chart-caption">{dataset} <span>{scope}</span></p>
+          <dl>
+            {[{ name: "Baseline", value: baseline }, { name: "Fine-tuned", value: tuned }].map(({ name, value }) => (
+              <div key={name} className="studio-chart-row">
+                <dt>{name}</dt>
+                <dd>
+                  <span className="studio-bar" aria-hidden="true"><i style={{ width: `${value * 100}%` }} /></span>
+                  <strong>{value.toFixed(3)}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="studio-chart-footer">
+            <span data-gain={delta > 0}><strong>{signedDelta}</strong> nDCG@10</span>
+            <a href={`${lensCode}/actions/runs/${run}`}>Experiment run <ArrowUpRight size={13} /></a>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
 export function SelectedProof() {
+  const [selected, setSelected] = useState<Study | null>(null);
   return (
-    <section id="selected-work" className="proof-selected">
-      <div className="proof-wrap">
-        <div className="proof-selected-head"><div><p className="proof-eyebrow"><span/> PROJECT INDEX / 01–03</p><h2>Selected work</h2></div><p>Each project shows what I built, how I tested it, and where to see the code.</p></div>
-        <div className="proof-projects">
-          <article className="proof-card proof-card--feature">
-            <div className="proof-card__text">
-              <p className="proof-eyebrow">01 / INFORMATION RETRIEVAL</p><h3>Retrieval Lens</h3>
-              <p>Benchmarked sparse, dense, and hybrid search on four BEIR datasets. Built a query explorer to see exactly where retrieval improves and where it regresses.</p>
-              <div className="proof-card__links"><a href={dashboard}>Live benchmark <ArrowUpRight size={15}/></a><a href={`${repo}/retrieval-lens`}><Github size={15}/> Source code</a></div>
-              <SignalPaths />
-            </div>
-            <div className="proof-card__data" aria-label="SciFact and FiQA ranking results from separate MiniLM fine-tuning runs">
-              <span>MINILM · BASELINE → FINE-TUNED</span><strong>0.648 → <em>0.715</em></strong><small>SciFact · nDCG@10</small>
-              <strong>0.369 → <em>0.320</em></strong><small>FiQA · nDCG@10 · separate run</small>
-            </div>
-          </article>
-          <article className="proof-card proof-card--aero">
-            <img src="/aeroforge-02_cfd.png" alt="CFD visualization from AeroForge-TRIAD research" width="1200" height="600" loading="lazy"/>
-            <div className="proof-card__text"><p className="proof-eyebrow">02 / RESEARCH IN PROGRESS</p><h3>AeroForge-TRIAD</h3><p>Tested whether neural surrogate gradients agree with CFD adjoint gradients in aerodynamic optimization.</p><div className="proof-card__links"><a href="#/blog/aeroforge-certified-gradients">Read the study notes <ArrowUpRight size={15}/></a><a href={`${repo}/AeroForge-TRIAD`}><Github size={15}/> Source code</a></div></div>
-          </article>
-          <article className="proof-card proof-card--chunk">
-            <div className="proof-chunks" aria-hidden="true"><b>source document</b><div><i/><i/><i/><i/></div><b>retrieved context</b><div><i/><i/><i/><i/></div><span>CHANGE THE SPLIT. MEASURE THE EFFECT.</span></div>
-            <div className="proof-card__text"><p className="proof-eyebrow">03 / RAG EVALUATION</p><h3>chunkaudit</h3><p>Built an audit tool to measure how chunk boundaries change retrieval quality across 10,570 SQuAD questions.</p><div className="proof-card__links"><a href="#/blog/chunking-cuts-the-answer">See the findings <ArrowUpRight size={15}/></a><a href={`${repo}/chunkaudit`}><Github size={15}/> Source code</a></div></div>
-          </article>
+    <div className="proof-selected">
+      <section id="selected-work" className="proof-wrap studio-work" aria-labelledby="selected-title">
+        <div className="proof-selected-head">
+          <h2 id="selected-title">Selected work</h2>
+          <a className="studio-text-link" href="#projects">All projects <ArrowDown size={15} /></a>
         </div>
-        <div className="proof-more"><a href="#projects">Browse all projects <ArrowDown size={16}/></a></div>
-      </div>
-    </section>
+        <div className="proof-projects">
+          {projects.map((study) => (
+            <article className="proof-card" data-color={study.color} key={study.id}>
+              <Thumbnail study={study} />
+              <div className="proof-card__text">
+                <p className="proof-eyebrow">{study.field}</p>
+                <h3>{study.title}</h3>
+                <p>{study.description}</p>
+                <div className="studio-card-links">
+                  <button type="button" onClick={() => setSelected(study)} aria-label={`Open project: ${study.title}`}>View project <ArrowRight size={15} /></button>
+                  <a href={study.links[0].url} aria-label={`${study.title} source code`}><Github size={18} /></a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+      <Benchmark />
+      {selected && <StudyDetail project={selected} onClose={() => setSelected(null)} />}
+    </div>
   );
 }
