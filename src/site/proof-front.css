@@ -52,3 +52,11 @@
 @media(prefers-reduced-motion:reduce){.proof-front *,.proof-selected *{animation:none!important;transition:none!important}.proof-card:hover{transform:none}}
 
 .proof-caption button{min-height:44px}
+
+.proof-signal{margin-top:1.05rem;border-top:1px solid var(--pf-border);font-size:.81rem;color:var(--pf-dim)}
+.proof-signal summary{display:list-item;width:fit-content;min-height:44px;padding:.75rem .15rem .55rem;line-height:1.5;cursor:pointer;color:var(--pf-text);font-weight:650}
+.proof-signal summary:focus-visible{outline:2px solid var(--pf-accent);outline-offset:3px;border-radius:4px}
+.proof-signal summary span{display:inline-block;margin-left:.45rem;color:var(--pf-accent);font:.59rem ui-monospace,monospace;letter-spacing:.055em}
+.proof-signal figure{width:min(100%,340px);margin:.28rem 0 0}
+.proof-signal img{display:block;width:100%;height:auto;border-radius:.55rem;background:#182637}
+.proof-signal figcaption{margin-top:.55rem;line-height:1.5}

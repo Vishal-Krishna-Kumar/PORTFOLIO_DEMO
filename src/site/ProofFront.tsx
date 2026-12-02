@@ -5,6 +5,19 @@ import "./proof-front.css";
 const repo = "https://github.com/Vishal-Krishna-Kumar";
 const dashboard = "https://vishal-krishna-kumar.github.io/retrieval-lens/";
 
+function SignalPaths() {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="proof-signal" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>See the retrieval paths <span>SPLINE STUDY</span></summary>
+      {open && <figure>
+        <img src="/proof/spline-signal-paths.webp" width="291" height="228" alt="Three color-coded rails for sparse retrieval, dense retrieval and reranking on a 3D instrument panel." decoding="async"/>
+        <figcaption>Concept illustration made in Spline. The benchmark above shows measured results.</figcaption>
+      </figure>}
+    </details>
+  );
+}
+
 function BenchmarkVideo() {
   const panel = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -92,6 +105,7 @@ export function SelectedProof() {
               <p className="proof-eyebrow">01 / INFORMATION RETRIEVAL</p><h3>Retrieval Lens</h3>
               <p>Benchmarked sparse, dense, and hybrid search on four BEIR datasets. Built a query explorer to see exactly where retrieval improves and where it regresses.</p>
               <div className="proof-card__links"><a href={dashboard}>Live benchmark <ArrowUpRight size={15}/></a><a href={`${repo}/retrieval-lens`}><Github size={15}/> Source code</a></div>
+              <SignalPaths />
             </div>
             <div className="proof-card__data" aria-label="SciFact and FiQA ranking results from separate MiniLM fine-tuning runs">
               <span>MINILM · BASELINE → FINE-TUNED</span><strong>0.648 → <em>0.715</em></strong><small>SciFact · nDCG@10</small>
