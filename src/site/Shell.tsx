@@ -305,7 +305,7 @@ export const Page = ({ children, studio = false }: { children: ReactNode; studio
   const theme = useTheme();
   useSmoothScroll();
   return (
-    <div className="clean-site relative isolate min-h-screen text-gray-200" data-theme={theme}>
+    <div className="clean-site relative isolate min-h-screen text-gray-200" data-theme={theme} data-studio={studio || undefined}>
       <Backdrop theme={theme} />
       <SiteNav studio={studio} />
       <div className="invertible">

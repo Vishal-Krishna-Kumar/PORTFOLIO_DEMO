@@ -4,6 +4,7 @@ import { projectsData } from "../data/info";
 import RetrievalInstrument from "./RetrievalInstrument";
 import { EMAIL, GITHUB_URL, RESUME_URL } from "./Shell";
 import "./proof-front.css";
+import "./observatory.css";
 
 const lensCode = `${GITHUB_URL}/retrieval-lens`;
 const dashboard = "https://vishal-krishna-kumar.github.io/retrieval-lens/";
@@ -47,12 +48,43 @@ const projects = [
 type Study = (typeof projects)[number];
 
 export function PortfolioFront() {
+  const hero = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = hero.current;
+    if (!element) return;
+    const motion = matchMedia("(prefers-reduced-motion: no-preference) and (pointer: fine)");
+    const move = (event: PointerEvent) => {
+      if (!motion.matches || event.pointerType === "touch") return;
+      const rect = element.getBoundingClientRect();
+      element.style.setProperty("--pan-x", `${((event.clientX - rect.left) / rect.width - 0.5) * 14}px`);
+      element.style.setProperty("--pan-y", `${((event.clientY - rect.top) / rect.height - 0.5) * 8}px`);
+    };
+    const center = () => {
+      element.style.removeProperty("--pan-x");
+      element.style.removeProperty("--pan-y");
+    };
+    element.addEventListener("pointermove", move, { passive: true });
+    element.addEventListener("pointerleave", center);
+    motion.addEventListener("change", center);
+    return () => {
+      element.removeEventListener("pointermove", move);
+      element.removeEventListener("pointerleave", center);
+      motion.removeEventListener("change", center);
+    };
+  }, []);
   return (
-    <section id="home" className="proof-front" aria-labelledby="portfolio-title">
+    <section ref={hero} id="home" className="proof-front" aria-labelledby="portfolio-title">
+      <div className="observatory-window" aria-hidden="true">
+        <picture className="observatory-landscape">
+          <source media="(max-width: 680px)" srcSet="/proof/observatory-small.webp" />
+          <img src="/proof/observatory.webp" width="1672" height="941" alt="" fetchPriority="high" />
+        </picture>
+      </div>
       <div className="proof-wrap proof-hero">
         <div className="proof-copy">
           <p className="proof-eyebrow"><i /> Seattle, WA <span>·</span> Available July 2027</p>
-          <h1 id="portfolio-title">Vishal Krishna<br />Kumar<span>.</span></h1>
+          <h1 id="portfolio-title"><span className="name-line"><b>Vishal Krishna</b></span>{" "}
+            <span className="name-line"><b>Kumar<i>.</i></b></span></h1>
           <p className="proof-role">Software Engineer · Applied AI &amp; ML</p>
           <p className="proof-intro">I build search systems and tools to find out where they work, where they fail, and why.</p>
           <div className="proof-actions">

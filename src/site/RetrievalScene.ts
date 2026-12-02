@@ -122,7 +122,7 @@ export function mountRetrievalScene(canvas: HTMLCanvasElement, initialMode: Retr
     if (!clientWidth || !clientHeight) return;
     renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
-    const distance = Math.max(1, 1.65 / camera.aspect);
+    const distance = Math.max(0.72, 1.65 / camera.aspect);
     camera.position.set(0.85, 7.2 * distance, 11.1 * distance);
     camera.lookAt(0, 0.52, 0);
     camera.updateProjectionMatrix();
