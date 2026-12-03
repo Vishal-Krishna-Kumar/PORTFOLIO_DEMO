@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
+import ProjectScene from "./ProjectScene";
 import type { ReactNode } from "react";
 
 import type { Project } from "../types/indexs";
@@ -227,39 +228,35 @@ const Gallery = ({ images, title }: { images: string[]; title: string }) => {
 };
 
 export const ProjectDetail = ({ project, onClose }: { project: Project; onClose: () => void }) => {
-  const [closing, setClosing] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const title = clean(project.title);
   const images = imagesOf(project);
   const videos = detailClips(project);
 
   const close = () => {
-    setClosing(true);
-    window.setTimeout(onClose, 220);
+    dialog.current?.close();
+    onClose();
   };
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKey);
+    const element = dialog.current;
+    element?.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKey);
+      element?.close();
       document.body.style.overflow = previous;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [name, tagline] = title.includes(" — ") ? title.split(" — ") : [title, ""];
   const heading = "ink-label text-white/45";
 
   return (
-    <div
-      className={`invertible fixed inset-0 z-50 overflow-y-auto bg-[#06121f] text-[#F1F0EC] ${
-        closing ? "detail-backdrop-out" : "ink-menu"
-      }`}
-      role="dialog"
+    <dialog
+      ref={dialog}
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      className="archive-scene-dialog invertible bg-[#06121f] text-[#F1F0EC]"
       data-lenis-prevent
       aria-modal="true"
       aria-label={title}
@@ -277,14 +274,15 @@ export const ProjectDetail = ({ project, onClose }: { project: Project; onClose:
         </button>
       </div>
 
-      <div className="px-[6vw] pt-14 md:pt-20 pb-24">
+      <ProjectScene id={project.id ?? ""}>
         <div className="flex items-center gap-3">
           <span className="h-px w-7 bg-red-500/70" />
           <span className="ink-label text-white/55">{tagline || project.window}</span>
         </div>
         <h2 className="ink-display mt-7 text-[clamp(2.3rem,7.4vw,7rem)]">{name}</h2>
         {tagline && <p className="mt-6 max-w-[760px] text-lg text-white/60">{project.window}</p>}
-
+      </ProjectScene>
+      <div className="px-[6vw] pb-24">
         {(project.links ?? []).length > 0 && (
           <div className="mt-9 flex flex-wrap gap-x-8 gap-y-4">
             {(project.links ?? []).map((link) => (
@@ -367,6 +365,6 @@ export const ProjectDetail = ({ project, onClose }: { project: Project; onClose:
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

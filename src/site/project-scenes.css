@@ -1,0 +1,115 @@
+/* The opening image is decorative. Titles, controls and results stay in the document flow. */
+dialog.studio-dialog, .archive-scene-dialog {
+  padding: 0;
+  isolation: isolate;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-start: 54px;
+}
+dialog.studio-dialog { width: min(960px, calc(100% - 32px)); max-height: min(90dvh, 920px); border-radius: 4px; }
+.archive-scene-dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; }
+.archive-scene-dialog::backdrop { background: #060b13dc; }
+.scene-close-bar {
+  position: sticky; top: 0; z-index: 5; height: 46px;
+  display: flex; justify-content: flex-end; background: #10171c; border-bottom: 1px solid #465057;
+}
+.scene-close-bar button { display: inline-flex; align-items: center; gap: .6rem; padding-inline: 1.2rem; font-size: .8rem; cursor: pointer; }
+.project-scene { isolation: isolate; position: relative; display: flex; align-items: flex-end; min-height: clamp(210px, 29vw, 410px); overflow: hidden; color: #fff7e9; }
+.project-scenery, .project-scenery::after, .project-scenery img, .scene-light { position: absolute; inset: 0; width: 100%; height: 100%; }
+.project-scenery { z-index: -1; overflow: hidden; background: #172026; }
+.project-scenery img { object-fit: cover; object-position: center; }
+.project-scenery::after { content: ""; background: linear-gradient(0deg,#10171cf5,transparent 68%),linear-gradient(90deg,#0b101c77,transparent 72%); }
+.scene-title { position: relative; padding: clamp(20px,4vw,66px); width: 100%; }
+.scene-title h2, .studio-dialog .scene-title h2 { margin: .45rem 0 0; font: 800 clamp(2.3rem,6vw,6rem)/.98 Archivo,Arial,sans-serif; letter-spacing: -.072em; }
+.studio-dialog .studio-dialog-body { padding-top: 1.3rem; }
+.scene-title .proof-eyebrow { color: #fcdbb0; }
+.scene-light { pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+[data-effect=lens] .scene-light { background: radial-gradient(ellipse at 73% 42%,#ceffdcad,transparent 26%); }
+[data-effect=flow] .scene-light { background: repeating-linear-gradient(-7deg,transparent 0 25px,#e1f0ff47 26px,transparent 30px); }
+[data-effect=pages] .scene-light { background: repeating-linear-gradient(99deg,transparent 0 54px,#ffdc994f 55px,transparent 65px); }
+[data-effect=trace] .scene-light { background: linear-gradient(0deg,transparent 44%,#85fff589 49%,transparent 53%); }
+@keyframes scene-focus { from { transform: scale(1.16) translateX(-2%); } }
+@keyframes scene-flight { from { transform: scale(1.14) translateX(4%); } }
+@keyframes scene-unfold { from { transform: perspective(800px) rotateY(-5deg) scale(1.12); } }
+@keyframes scene-light-cross { 0% { transform: translateX(-14%); opacity: 0; } 35% { opacity: .7; } 100% { transform: translateX(14%); opacity: 0; } }
+@keyframes scene-type { from { transform: translateY(14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .project-scene { --opening: scene-focus; }
+  .project-scene[data-effect=flow] { --opening: scene-flight; }
+  .project-scene[data-effect=pages] { --opening: scene-unfold; }
+  .project-scenery img { animation: var(--opening) 3.8s cubic-bezier(.15,.65,.2,1) both paused; }
+  .scene-light { animation: scene-light-cross 3.5s ease-in-out both paused; }
+  .scene-title { animation: scene-type .65s ease-out both paused; }
+  .project-scene[data-active=true] :is(.project-scenery img,.scene-light,.scene-title) { animation-play-state: running; }
+}
+.proof-card .studio-thumbnail::before {
+  content: ""; position: absolute; inset: 0; background: var(--scene-cover) center/cover; opacity: .66;
+}
+.proof-card .studio-thumbnail svg { position: relative; filter: drop-shadow(0 1px 4px #07121b); }
+.proof-card[data-color=mint] { --scene-cover: url("/proof/scene-lens.webp"); }
+.proof-card[data-color=blue] { --scene-cover: url("/proof/scene-aero.webp"); }
+.proof-card[data-color=apricot] { --scene-cover: url("/proof/scene-chunk.webp"); }
+
+.clean-site[data-studio] #about { --chapter-art: url("/proof/observatory-small.webp"); --chapter-position: 30%; }
+.clean-site[data-studio] #experience { --chapter-art: url("/proof/scene-aero.webp"); --chapter-position: 45%; }
+.clean-site[data-studio] #writing { --chapter-art: url("/proof/scene-chunk.webp"); --chapter-position: 60%; }
+.clean-site[data-studio] #skills { --chapter-art: url("/proof/scene-lens.webp"); --chapter-position: 45%; }
+.clean-site[data-studio] :is(#about,#experience,#writing,#skills) { isolation: isolate; }
+.clean-site[data-studio] :is(#about,#experience,#writing,#skills)::before {
+  content: ""; position: absolute; pointer-events: none; z-index: -1; inset: 0 0 auto; height: min(62vh,560px);
+  background-image: linear-gradient(0deg,#161b20 0%,transparent 58%),linear-gradient(90deg,#12171af5 12%,#10161bc4 48%,#10161b55),var(--chapter-art);
+  background-size: cover; background-position: center var(--chapter-position);
+}
+.clean-site[data-studio] .ink-panel-intro:first-child {
+  background: linear-gradient(90deg,#0a131df5 12%,#0a131dcc 55%,#0a131d60),url("/proof/scene-lens.webp") center/cover;
+}
+@keyframes chapter-travel { from { background-position: center 22%; clip-path: inset(0 0 0 5%); } to { background-position: center 79%; clip-path: inset(0); } }
+@keyframes chapter-type { from { translate: 0 32px; } to { translate: 0 0; } }
+@keyframes stage-drift { from { transform: scale(1.16) translateY(-3%); } to { transform: scale(1) translateY(0); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .clean-site[data-studio] :is(#about,#experience,#writing,#skills)::before,
+    .clean-site[data-studio] #contact {
+      animation: chapter-travel linear both; animation-timeline: view(); animation-range: entry 0% exit 100%;
+    }
+    .clean-site[data-studio] :is(.ink-statement,.proof-selected-head,.studio-benchmark-copy,.ink-contact-title,.ink-row) {
+      animation: chapter-type linear both; animation-timeline: view(); animation-range: entry 0% cover 32%;
+    }
+    .proof-card .studio-thumbnail::before {
+      animation: stage-drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%;
+    }
+  }
+}
+@media (max-width:600px) {
+  dialog.studio-dialog { width: calc(100% - 16px); max-height: 94dvh; }
+  .scene-title { padding: 22px 18px; }
+  .project-scene { min-height: 200px; }
+  .project-scenery img { object-position: 66% center; }
+}
+.gallery-window { display: none; }
+@media (min-width:900px) {
+  .scene-gallery { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); align-items: start; gap: clamp(18px,3vw,60px); }
+  .gallery-window {
+    position: sticky; top: 16vh; display: block; overflow: hidden; background: #17222b;
+    height: min(65vh,650px); width: 100%; cursor: pointer; isolation: isolate; text-align: left;
+  }
+  .gallery-window img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 64% center;
+    opacity: 0; transform: scale(1.065);
+  }
+  .gallery-window img[data-current=true] { opacity: 1; transform: scale(1); }
+  .gallery-window::after {
+    content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%,#09101bea);
+  }
+  .gallery-window span {
+    position: absolute; bottom: 6%; left: 5%; right: 5%; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    font: 740 clamp(1.6rem,3.2vw,3.6rem)/1 Archivo, sans-serif; letter-spacing: -.06em; color: #fff8eb;
+  }
+  .scene-gallery .proof-projects { grid-template-columns: 1fr; gap: clamp(20px,4vh,45px); }
+  .scene-gallery .proof-card { min-height: min(47vh,425px); }
+  .scene-gallery .studio-thumbnail { height: clamp(85px,16vh,180px); }
+  .scene-gallery .proof-card__text { padding: clamp(17px,2vw,30px); }
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-window img { transition: opacity .55s ease, transform .95s cubic-bezier(.2,.65,.3,1); }
+  }
+}

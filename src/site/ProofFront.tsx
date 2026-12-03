@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, CircleHelp, Github, X } from "lucide-react";
 import { projectsData } from "../data/info";
 import RetrievalInstrument from "./RetrievalInstrument";
+import ProjectScene from "./ProjectScene";
 import { EMAIL, GITHUB_URL, RESUME_URL } from "./Shell";
 import "./proof-front.css";
 import "./observatory.css";
@@ -157,7 +158,9 @@ function StudyDetail({ project, onClose }: { project: Study; onClose: () => void
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
-    return () => element?.close();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { element?.close(); document.body.style.overflow = overflow; };
   }, []);
   const dismiss = () => {
     dialog.current?.close();
@@ -167,10 +170,14 @@ function StudyDetail({ project, onClose }: { project: Study; onClose: () => void
     <dialog className="studio-dialog" ref={dialog} aria-labelledby="studio-detail-title" data-lenis-prevent
       onCancel={(event) => { event.preventDefault(); dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
-      <div className="studio-dialog-body">
-        <button className="studio-dialog-close" type="button" autoFocus aria-label="Close project" onClick={dismiss}><X size={21} /></button>
+      <div className="scene-close-bar">
+        <button type="button" autoFocus aria-label="Close project" onClick={dismiss}>Close <X size={18} /></button>
+      </div>
+      <ProjectScene id={{ lens: "lens", aero: "research-008", chunk: "oss-chunkaudit" }[project.id]}>
         <p className="proof-eyebrow">{project.field}</p>
         <h2 id="studio-detail-title">{project.title}</h2>
+      </ProjectScene>
+      <div className="studio-dialog-body">
         <div className="studio-detail-links">
           {project.links.map(({ name, url }) => (
             <a className="proof-secondary" href={url} key={url} onClick={url.startsWith("#") ? dismiss : undefined}>
@@ -252,6 +259,38 @@ function Benchmark() {
 
 export function SelectedProof() {
   const [selected, setSelected] = useState<Study | null>(null);
+  const [current, setCurrent] = useState(0);
+  const gallery = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!gallery.current) return;
+    const cards = Array.from(gallery.current.querySelectorAll("article"));
+    let pending = 0;
+    const update = () => {
+      pending = 0;
+      const middle = window.innerHeight / 2;
+      const distances = cards.map(card => {
+        const rect = card.getBoundingClientRect();
+        return Math.abs(rect.top + rect.height / 2 - middle);
+      });
+      setCurrent(distances.indexOf(Math.min(...distances)));
+    };
+    const schedule = () => { if (!pending) pending = requestAnimationFrame(update); };
+    const observer = new IntersectionObserver(([entry]) => {
+      window.removeEventListener("scroll", schedule);
+      if (entry.isIntersecting) {
+        window.addEventListener("scroll", schedule, { passive: true });
+        schedule();
+      }
+    });
+    observer.observe(gallery.current);
+    window.addEventListener("resize", schedule);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule);
+      cancelAnimationFrame(pending);
+    };
+  }, []);
   return (
     <div className="proof-selected">
       <section id="selected-work" className="proof-wrap studio-work" aria-labelledby="selected-title">
@@ -259,7 +298,12 @@ export function SelectedProof() {
           <h2 id="selected-title">Selected work</h2>
           <a className="studio-text-link" href="#projects">All projects <ArrowDown size={15} /></a>
         </div>
-        <div className="proof-projects">
+        <div className="scene-gallery" ref={gallery}>
+          <button type="button" className="gallery-window" aria-label={`Explore ${projects[current].title}`} onClick={() => setSelected(projects[current])}>
+            {projects.map((study, index) => <img key={study.id} src={`/proof/scene-${study.id}.webp`} alt="" loading="lazy" data-current={index === current} />)}
+            <span>{projects[current].title} <ArrowUpRight size={24} /></span>
+          </button>
+          <div className="proof-projects">
           {projects.map((study) => (
             <article className="proof-card" data-color={study.color} key={study.id}>
               <Thumbnail study={study} />
@@ -274,6 +318,7 @@ export function SelectedProof() {
               </div>
             </article>
           ))}
+          </div>
         </div>
       </section>
       <Benchmark />
