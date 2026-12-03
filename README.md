@@ -32,9 +32,3 @@ npm run dev            # starts the API server and the Vite dev server together
 ## Credits
 
 The layout and visual direction follow [Taha Hassan's MIT-licensed portfolio](https://github.com/tahahssn/Portfolio). The code here is written separately; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Motion preview
-
-The homepage leads with a seven-second, silent animation of the real Retrieval Lens SciFact and FiQA results, from separate MiniLM fine-tuning runs. The chart remains available as a WebP poster on mobile, with reduced motion, and when autoplay is unavailable. The clip stops when the card is out of view. The original blog, recruiter summary, terminal, and APIs are unchanged.
-
-To regenerate the small MP4 and poster, run `python scripts/render_retrieval_preview.py` with Pillow, ffmpeg, and DejaVu fonts installed.

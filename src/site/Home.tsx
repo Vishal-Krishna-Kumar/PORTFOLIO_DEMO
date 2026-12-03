@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { experiencesData, projectsData } from "../data/info";
 import type { Experience, Project } from "../types/indexs";
-import { PortfolioFront, SelectedProof } from "./ProofFront";
+import HeroVideo from "./HeroVideo";
 import { panelArt } from "./PanelArt";
 import { POSTS, formatDate } from "./posts";
 import { ProjectDetail, cardClips, clean, firstSentence, mainLinks } from "./Projects";
@@ -40,6 +40,9 @@ const SKILLS: { group: string; items: string[] }[] = [
     items: ["React", "Vue 3", "AWS", "Azure", "Docker", "GitHub Actions", "Linux", "pytest"],
   },
 ];
+
+const STATEMENT =
+  "I like questions that can be settled by measuring. So I build the retrieval system, and then the benchmark that tells me whether it works.";
 
 const SECTION = "relative bg-[#06121f]/90 text-[#F1F0EC]";
 const WRAP = "px-[6vw] py-24 md:py-32";
@@ -196,6 +199,113 @@ const CountUp = ({ to }: { to: number }) => {
     return () => cancelAnimationFrame(frame);
   }, [to]);
   return <>{value.toLocaleString("en-US")}</>;
+};
+
+/** True once the loading screen has played; it plays once per page load, not on every return to the home page. */
+let introPlayed = false;
+const STAIRS = 5;
+const LOAD_MS = 2400;
+
+/**
+ * Loading screen: a counter and a thin bar fill up, then five black columns rise over the
+ * screen one after another and drop away again to reveal the page.
+ */
+const Preloader = () => {
+  const [show] = useState(() => {
+    if (introPlayed) return false;
+    try {
+      return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  });
+  const [percent, setPercent] = useState(0);
+  const [phase, setPhase] = useState<"loading" | "cover" | "reveal" | "done">("loading");
+
+  useEffect(() => {
+    if (!show) return;
+    introPlayed = true;
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      setPercent(Math.min(Math.floor(((Date.now() - start) / LOAD_MS) * 100), 100));
+    }, 50);
+    // Columns rise (cover), the counter is removed behind them, then they fall (reveal).
+    const cover = window.setTimeout(() => setPhase("cover"), LOAD_MS + 300);
+    const reveal = window.setTimeout(() => setPhase("reveal"), LOAD_MS + 300 + 850);
+    const done = window.setTimeout(() => setPhase("done"), LOAD_MS + 300 + 850 + 950);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(cover);
+      window.clearTimeout(reveal);
+      window.clearTimeout(done);
+      document.documentElement.style.overflow = previous;
+    };
+  }, [show]);
+
+  useEffect(() => {
+    if (phase === "done") document.documentElement.style.overflow = "";
+  }, [phase]);
+
+  if (!show || phase === "done") return null;
+  // Rendered on the body so the theme's colour filter cannot move or recolour it.
+  return createPortal(
+    <div className="clean-site">
+    <div className="ink-preloader fixed inset-0 z-[9998] overflow-hidden" data-phase={phase} aria-hidden="true">
+      {phase !== "reveal" && (
+        <div className="absolute inset-0 overflow-hidden bg-black text-[#F1F0EC]">
+          <div className="ink-glow opacity-70" />
+          <p className="ink-label absolute left-[6vw] top-7 text-white/60">Vishal Krishna Kumar</p>
+          <p className="ink-label absolute right-[6vw] top-7 text-white/40">Portfolio · 2026</p>
+          <p className="ink-percent absolute bottom-4 right-8 max-md:right-6 max-sm:right-4 leading-none tabular-nums">
+            {percent}%
+          </p>
+          <div className="absolute bottom-0 left-0 h-[2px] w-full bg-white/10">
+            <div className="h-full bg-red-400/80" style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-0 flex">
+        {Array.from({ length: STAIRS }, (_, position) => (
+          <span key={position} className="ink-stair" style={{ transitionDelay: `${position * 55}ms` }} />
+        ))}
+      </div>
+    </div>
+    </div>,
+    document.body
+  );
+};
+
+/** A paragraph whose words light up one by one as it scrolls through the screen. */
+const ScrollStatement = ({ text }: { text: string }) => {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const words = text.split(" ");
+
+  useOnScroll(() => {
+    const element = ref.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    const start = window.innerHeight * 0.85;
+    const progress = Math.min(Math.max((start - box.top) / (box.height + window.innerHeight * 0.35), 0), 1);
+    const spans = element.children;
+    for (let position = 0; position < spans.length; position += 1) {
+      const local = Math.min(Math.max(progress * (spans.length + 3) - position, 0), 1);
+      const span = spans[position] as HTMLElement;
+      span.style.opacity = String(0.14 + local * 0.86);
+      span.style.filter = `blur(${((1 - local) * 5).toFixed(1)}px)`;
+    }
+  });
+
+  return (
+    <p ref={ref} className="ink-statement max-w-[1100px]" aria-label={text}>
+      {words.map((word, position) => (
+        <span key={`${word}-${position}`} aria-hidden="true" className="inline-block mr-[0.26em] will-change-[opacity,filter]">
+          {word}
+        </span>
+      ))}
+    </p>
+  );
 };
 
 /** One role as a full card. Cards are sticky, so each new one slides over the last as you scroll. */
@@ -539,6 +649,30 @@ const Home = () => {
   const theme = useTheme();
   const [openProject, setOpenProject] = useState<Project | null>(null);
   useScrollReveal();
+  // The top picture: shifts a few pixels against the pointer and sinks slightly as the page scrolls.
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const scene = useRef({ x: 0, y: 0 });
+  const placeScene = () => {
+    const element = sceneRef.current;
+    if (!element) return;
+    const sink = Math.min(window.scrollY, window.innerHeight) * 0.14;
+    element.style.transform = `translate3d(${scene.current.x.toFixed(1)}px, ${(scene.current.y + sink).toFixed(1)}px, 0)`;
+  };
+  const moveScene = (event: ReactMouseEvent<HTMLElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    scene.current = {
+      x: ((event.clientX - box.left) / box.width - 0.5) * -22,
+      y: ((event.clientY - box.top) / box.height - 0.5) * -14,
+    };
+    placeScene();
+  };
+  const restScene = () => {
+    scene.current = { x: 0, y: 0 };
+    placeScene();
+  };
+  useOnScroll(placeScene);
+
   const experienceStack = useCardStack();
   const skillStack = useCardStack();
 
@@ -556,8 +690,95 @@ const Home = () => {
 
   return (
     <Page>
-      <PortfolioFront />
-      <SelectedProof />
+      <Preloader />
+
+      {/* Hero */}
+      <section
+        id="home"
+        className="relative h-screen min-h-[560px] overflow-hidden text-white"
+        onMouseMove={moveScene}
+        onMouseLeave={restScene}
+      >
+        {/* The scene image, graded into the site's dark red so it sits with the rest of the page.
+            It drifts slowly by itself and shifts a little with the pointer and the scroll.
+            To return to the drawn horizon, render <HeroArt /> here instead. */}
+        <div className="hero-photo absolute inset-0" aria-hidden="true">
+          <div ref={sceneRef} className="hero-photo-move absolute inset-0">
+            <HeroVideo />
+          </div>
+        </div>
+        <div className="ink-vignette" aria-hidden="true" />
+
+        {/* What the picture is about: looking out toward the next role */}
+        <div className="rise absolute top-[5.4rem] right-[6vw] hidden sm:block text-right" style={{ animationDelay: "900ms" }}>
+          <p className="ink-label flex items-center justify-end gap-2.5 text-white/70">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+            </span>
+            Looking out for
+          </p>
+          <p className="mt-2 text-xl md:text-[1.7rem] md:leading-tight font-medium tracking-[-0.03em] text-white">
+            a full-time role
+          </p>
+          <p className="ink-label mt-2 text-white/60">SWE or ML · from July 2027</p>
+        </div>
+
+        <div className="absolute left-[6vw] bottom-[17vh]">
+          <p
+            className="rise mb-4 md:mb-5 flex items-center gap-3 text-lg md:text-2xl font-semibold tracking-[-0.02em] text-white"
+            style={{ animationDelay: "350ms" }}
+          >
+            <span className="h-0.5 w-8 bg-red-500" />
+            Vishal Krishna Kumar
+          </p>
+          <h1 className="ink-display ink-hero-title select-none" aria-label="Build. Measure. Ship.">
+            <span className="ink-line">
+              <span>BUILD.</span>
+            </span>
+            <span className="ink-line">
+              <span style={{ animationDelay: "110ms" }}>MEASURE.</span>
+            </span>
+            <span className="ink-line">
+              <span style={{ animationDelay: "220ms" }}>SHIP.</span>
+            </span>
+          </h1>
+        </div>
+
+        <div className="rise absolute left-[6vw] bottom-[6.5vh] hidden sm:flex items-start gap-4" style={{ animationDelay: "700ms" }}>
+          <span className="mt-[0.5em] h-px w-9 shrink-0 bg-white/55" />
+          <p className="ink-label max-w-[320px] leading-[1.7] text-white/75">
+            AI and software engineer
+            <br />
+            Seattle, WA · M.S. CS, June 2027
+          </p>
+        </div>
+
+        <div className="rise absolute right-[6vw] bottom-[6.5vh] flex items-center gap-7" style={{ animationDelay: "800ms" }}>
+          <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="ink-link ink-label hidden sm:inline-flex">
+            Resume <span className="arrow">↗</span>
+          </a>
+          <a href={`mailto:${EMAIL}`} className="ink-link ink-label">
+            Let&apos;s talk <span className="arrow">↗</span>
+          </a>
+        </div>
+        <button
+          onClick={() => goToSection("about")}
+          aria-label="Scroll to About"
+          className="rise absolute left-1/2 bottom-[5.5vh] hidden md:flex -translate-x-1/2 flex-col items-center gap-3 text-white/60 hover:text-white transition-colors"
+          style={{ animationDelay: "1000ms" }}
+        >
+          <span className="ink-label">Scroll</span>
+          <span className="ink-scroll-cue" />
+        </button>
+      </section>
+
+      {/* Statement */}
+      <section className={SECTION}>
+        <div className="px-[6vw] py-[22vh]">
+          <ScrollStatement text={STATEMENT} />
+        </div>
+      </section>
 
       {/* About */}
       <section id="about" className={SECTION}>
